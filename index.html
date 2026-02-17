@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>SCAMPER Chemistry Lab - Maryam</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body{
+margin:0;
+font-family: 'Tahoma';
+background:url('https://i.imgur.com/8QZ7Z6b.jpg') no-repeat center center fixed;
+background-size:cover;
+color:#fff;
+text-align:center;
+}
+.container{padding:20px;}
+.molecule{
+width:200px;
+height:200px;
+margin:20px auto;
+position:relative;
+transform-style:preserve-3d;
+animation:spin 20s linear infinite;
+}
+.atom{
+width:60px;
+height:60px;
+border-radius:50%;
+position:absolute;
+}
+.carbon{
+background:black;
+top:70px;
+left:70px;
+}
+.h1{background:white; top:0; left:70px;}
+.h2{background:white; bottom:0; left:70px;}
+.h3{background:white; left:0; top:70px;}
+.h4{background:white; right:0; top:70px;}
+@keyframes spin{
+from{transform:rotateY(0deg);}
+to{transform:rotateY(360deg);}
+}
+.tools{
+display:flex;
+justify-content:center;
+gap:15px;
+flex-wrap:wrap;
+}
+.tool{
+background:rgba(0,150,0,0.8);
+padding:10px;
+border-radius:10px;
+cursor:pointer;
+}
+.subtools{
+font-size:12px;
+margin-top:5px;
+}
+.feedback{
+background:rgba(0,0,0,0.7);
+padding:15px;
+margin:15px auto;
+width:80%;
+border-radius:10px;
+}
+button{
+padding:10px 15px;
+margin:5px;
+border:none;
+border-radius:5px;
+cursor:pointer;
+}
+.admin{
+display:none;
+background:#111;
+padding:20px;
+}
+table{
+width:100%;
+border-collapse:collapse;
+}
+th,td{
+border:1px solid #444;
+padding:5px;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h1>مختبر SCAMPER للكيمياء</h1>
+
+<input id="studentName" placeholder="اكتب اسمك فقط">
+<button onclick="start()">دخول</button>
+
+<div id="game" style="display:none;">
+
+<h2>الميثان CH4</h2>
+
+<div class="molecule">
+<div class="atom carbon"></div>
+<div class="atom h1"></div>
+<div class="atom h2"></div>
+<div class="atom h3"></div>
+<div class="atom h4"></div>
+</div>
+
+<div class="tools">
+<div class="tool" onclick="addPoints(10)">
+S
+<div class="subtools">استبدال ذرة</div>
+</div>
+
+<div class="tool" onclick="addPoints(10)">
+C
+<div class="subtools">دمج مركب</div>
+</div>
+
+<div class="tool" onclick="addPoints(10)">
+A
+<div class="subtools">تكييف</div>
+</div>
+
+<div class="tool" onclick="addPoints(10)">
+M
+<div class="subtools">تعديل</div>
+</div>
+
+<div class="tool" onclick="addPoints(10)">
+P
+<div class="subtools">استخدام آخر</div>
+</div>
+
+<div class="tool" onclick="addPoints(10)">
+E
+<div class="subtools">حذف</div>
+</div>
+
+<div class="tool" onclick="addPoints(10)">
+R
+<div class="subtools">إعادة ترتيب</div>
+</div>
+</div>
+
+<div class="feedback" id="feedback">
+اسم المركب: الميثان<br>
+الخصائص: غاز عديم اللون<br>
+الاستخدامات: وقود طبيعي
+</div>
+
+<h3 id="score">النقاط: 0</h3>
+<h3 id="level">المستوى: 1</h3>
+
+<button onclick="exportData()">تصدير نتائجي</button>
+
+</div>
+
+<button onclick="adminLogin()">لوحة المعلمة</button>
+
+<div class="admin" id="adminPanel">
+<h2>لوحة المعلمة</h2>
+<input type="file" multiple onchange="loadFiles(event)">
+<canvas id="chart"></canvas>
+<table id="resultsTable">
+<tr><th>الاسم</th><th>النقاط</th><th>المستوى</th></tr>
+</table>
+</div>
+
+</div>
+
+<script>
+let score=0;
+let level=1;
+let name="";
+
+function start(){
+name=document.getElementById("studentName").value;
+if(name===""){alert("اكتبي اسمك"); return;}
+document.getElementById("game").style.display="block";
+}
+
+function addPoints(p){
+score+=p;
+if(score>=50) level=2;
+if(score>=100) level=3;
+document.getElementById("score").innerText="النقاط: "+score;
+document.getElementById("level").innerText="المستوى: "+level;
+}
+
+function exportData(){
+let data={
+name:name,
+score:score,
+level:level,
+date:new Date().toLocaleString()
+};
+let blob=new Blob([JSON.stringify(data)],{type:"application/json"});
+let link=document.createElement("a");
+link.href=URL.createObjectURL(blob);
+link.download=name+".json";
+link.click();
+}
+
+function adminLogin(){
+let pass=prompt("ادخلي كلمة المرور");
+if(pass==="maryam123"){
+document.getElementById("adminPanel").style.display="block";
+}
+}
+
+function loadFiles(event){
+let files=event.target.files;
+let total=[];
+let table=document.getElementById("resultsTable");
+table.innerHTML="<tr><th>الاسم</th><th>النقاط</th><th>المستوى</th></tr>";
+for(let file of files){
+let reader=new FileReader();
+reader.onload=function(e){
+let obj=JSON.parse(e.target.result);
+total.push(obj.score);
+let row="<tr><td>"+obj.name+"</td><td>"+obj.score+"</td><td>"+obj.level+"</td></tr>";
+table.innerHTML+=row;
+updateChart(total);
+};
+reader.readAsText(file);
+}
+}
+
+function updateChart(data){
+new Chart(document.getElementById("chart"),{
+type:'bar',
+data:{
+labels:data.map((_,i)=>"طالبة "+(i+1)),
+datasets:[{
+label:'النقاط',
+data:data
+}]
+}
+});
+}
+</script>
+
+</body>
+</html>
